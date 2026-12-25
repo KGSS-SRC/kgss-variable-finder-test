@@ -416,6 +416,34 @@
         outline-offset: 2px;
         border-radius: 2px;
       }
+      .stackBox {
+        position: relative;
+      }
+      .stackTip {
+        position: absolute;
+        z-index: 2;
+        max-width: min(320px, 90%);
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: #0f172a;
+        color: #fff;
+        font-size: 0.75rem;
+        line-height: 1.35;
+        pointer-events: none;
+        width: max-content;
+      }
+      .stackTip i {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        margin-right: 5px;
+        border-radius: 2px;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5);
+      }
+      .stackTip b {
+        font-weight: 600;
+        white-space: nowrap;
+      }
       .stackYear {
         text-align: center;
         font-size: 0.7rem;
@@ -473,7 +501,9 @@
       .heatTable th[scope="row"] {
         position: sticky;
         left: 0;
+        z-index: 1;
         background: #f9fafb;
+        box-shadow: 0 0 0 2px #f9fafb; /* 줄 사이로 뒤의 칸이 비치지 않도록 */
         color: var(--fg);
         text-align: left;
         font-size: 0.78rem;
@@ -491,7 +521,6 @@
       .lineChart {
         display: block;
         width: 100%;
-        min-width: 560px;
       }
       .lineChart text {
         font-size: 11px;
@@ -704,6 +733,13 @@
         padding-left: 16px;
       }
 
+      /* 터치 화면에서는 말풍선이 남아서 변수 이름을 가리므로 표시하지 않음 */
+      @media (hover: none) {
+        .yearTooltip {
+          display: none;
+        }
+      }
+
       @media (max-width: 640px) {
         .container {
           padding: 12px;
@@ -812,6 +848,22 @@
         }
         .stackGrid .noAnswer {
           font-size: 0.55rem;
+        }
+        .lineChart .axisYear {
+          font-size: 9px;
+        }
+        /* 보기를 바꾸어도 버튼의 위치가 달라지지 않도록 제목 아래에 고정 */
+        .statHead .detailsTitle {
+          flex: 1 0 100%;
+        }
+        .segmented button {
+          min-height: 36px;
+        }
+        /* 연도 칸은 보이는 크기보다 넓게 누를 수 있도록 */
+        button.yearBlock::after {
+          content: "";
+          position: absolute;
+          inset: -10px -1px;
         }
         .fullYear {
           display: none;
@@ -1037,6 +1089,8 @@
 
       function StackTrend({ stat, slots }) {
         const [active, setActive] = React.useState(stat.y.length - 1);
+        const [tip, setTip] = React.useState(null);
+        const boxRef = React.useRef(null);
         // 어느 해에도 응답이 없는 항목은 추이에서 제외
         const items = stat.c
           .map((label, i) => ({ label, v: stat.p[i] }))
@@ -1052,6 +1106,31 @@
             v: stat.d,
           });
 
+        // 마우스나 손가락 아래에 있는 칸의 비율을 표시. 얇은 칸은 위아래로 조금 벗어나도 선택
+        function showTip(e, i) {
+          const y = e.clientY;
+          const cells = [...e.currentTarget.children].map((el) => {
+            const r = el.getBoundingClientRect();
+            const thin = r.height < 8;
+            const gap = thin
+              ? Math.abs(y - (r.top + r.bottom) / 2) - 4
+              : Math.max(r.top - y, y - r.bottom, 0);
+            return { el, r, gap };
+          });
+          if (!cells.length) return;
+          const { el, r } = cells.reduce((a, b) => (b.gap < a.gap ? b : a));
+          const box = boxRef.current.getBoundingClientRect();
+          const x = (r.left + r.right) / 2 - box.left;
+          setActive(i);
+          setTip({
+            i,
+            series: Number(el.dataset.series),
+            left: x,
+            shift: (x / box.width) * 100, // 가장자리에서도 상자 안에 머물도록
+            bottom: box.bottom - r.top + 5,
+          });
+        }
+
         return (
           <div>
             <div className="stackLegend" aria-live="polite">
@@ -1066,60 +1145,92 @@
               ))}
             </div>
             <div
-              className="stackGrid"
-              style={{
-                gridTemplateColumns: "repeat(" + slots.length + ", minmax(0, 1fr))",
-              }}
+              className="stackBox"
+              ref={boxRef}
+              onMouseLeave={() => setTip(null)}
             >
-              {slots.map(({ y, i }) => {
-                if (i === null)
-                  return (
-                    <div key={y} className="noSurvey" title={y + "년: 조사하지 않음"} />
-                  );
-                if (i < 0)
-                  return (
-                    <div key={y} className="noAnswer" title={y + "년: 응답자 없음"}>
-                      0명
-                    </div>
-                  );
-                return (
-                  <button
-                    key={y}
-                    type="button"
-                    className={"stackCol" + (i === active ? " active" : "")}
-                    aria-label={
-                      y +
-                      "년: " +
-                      series.map((s) => s.label + " " + pct(s.v[i])).join(", ")
-                    }
-                    onMouseEnter={() => setActive(i)}
-                    onFocus={() => setActive(i)}
-                    onClick={() => setActive(i)}
-                  >
-                    {series
-                      .filter((s) => s.v[i] > 0)
-                      .map((s) => (
-                        <div
-                          key={s.label}
-                          style={{
-                            flex: s.v[i] + " 0 0",
-                            width: "100%",
-                            background: s.color,
-                          }}
-                        />
-                      ))}
-                  </button>
-                );
-              })}
-              {slots.map(({ y, i }) => (
+              {tip && (
                 <div
-                  key={"label" + y}
-                  className={"stackYear" + (i === null ? "" : " on")}
+                  className="stackTip"
+                  style={{
+                    left: tip.left,
+                    bottom: tip.bottom,
+                    transform: "translateX(-" + tip.shift + "%)",
+                  }}
                 >
-                  <span className="fullYear">{y}</span>
-                  <span className="shortYear">{String(y).slice(2)}</span>
+                  <i style={{ background: series[tip.series].color }} />
+                  {stat.y[tip.i]}년 {series[tip.series].label}{" "}
+                  <b>{pct(series[tip.series].v[tip.i])}</b>
                 </div>
-              ))}
+              )}
+              <div
+                className="stackGrid"
+                style={{
+                  gridTemplateColumns: "repeat(" + slots.length + ", minmax(0, 1fr))",
+                }}
+              >
+                {slots.map(({ y, i }) => {
+                  if (i === null)
+                    return (
+                      <div
+                        key={y}
+                        className="noSurvey"
+                        title={y + "년: 조사하지 않음"}
+                        onMouseEnter={() => setTip(null)}
+                      />
+                    );
+                  if (i < 0)
+                    return (
+                      <div
+                        key={y}
+                        className="noAnswer"
+                        title={y + "년: 응답자 없음"}
+                        onMouseEnter={() => setTip(null)}
+                      >
+                        0명
+                      </div>
+                    );
+                  return (
+                    <button
+                      key={y}
+                      type="button"
+                      className={"stackCol" + (i === active ? " active" : "")}
+                      aria-label={
+                        y +
+                        "년: " +
+                        series.map((s) => s.label + " " + pct(s.v[i])).join(", ")
+                      }
+                      onMouseMove={(e) => showTip(e, i)}
+                      onFocus={() => setActive(i)}
+                      onClick={() => setActive(i)}
+                    >
+                      {series.map(
+                        (s, k) =>
+                          s.v[i] > 0 && (
+                            <div
+                              key={s.label}
+                              data-series={k}
+                              style={{
+                                flex: s.v[i] + " 0 0",
+                                width: "100%",
+                                background: s.color,
+                              }}
+                            />
+                          )
+                      )}
+                    </button>
+                  );
+                })}
+                {slots.map(({ y, i }) => (
+                  <div
+                    key={"label" + y}
+                    className={"stackYear" + (i === null ? "" : " on")}
+                  >
+                    <span className="fullYear">{y}</span>
+                    <span className="shortYear">{String(y).slice(2)}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         );
@@ -1215,13 +1326,21 @@
       }
 
       function LineTrend({ stat, slots }) {
-        const scrollRef = useLatestVisible();
         const hatch = "hatch" + React.useId().replace(/:/g, "");
         const byCategory = stat.t === "medcat";
-        const W = 800;
+        const boxRef = React.useRef(null);
+        const [W, setW] = React.useState(800); // 그래프의 실제 폭(px)
+        const [tip, setTip] = React.useState(null);
+        React.useLayoutEffect(() => {
+          const measure = () => setW(Math.max(boxRef.current.clientWidth, 240));
+          measure();
+          const observer = new ResizeObserver(measure);
+          observer.observe(boxRef.current);
+          return () => observer.disconnect();
+        }, []);
+        const narrow = W < 560;
         const H = 210;
-        const left = byCategory ? 112 : 44;
-        const right = 24;
+        const right = narrow ? 10 : 24;
         const top = 24;
         const bottom = 30;
         const lo = Math.min(...stat.m);
@@ -1250,7 +1369,23 @@
           if (stat.k === "scale")
             ticks = [...new Set([y0, ...ticks.filter((k) => k - y0 > 1), y1])];
         }
+        // 좁은 화면에서는 "450만원-499만원"을 "450-499만원"으로 줄임
+        const tickLabel = (k) => {
+          if (!byCategory)
+            return stat.u === "년" && k > 1900 ? String(k) : k.toLocaleString();
+          return narrow
+            ? stat.c[k].replace(/^([\d,]+)(\D+)-([\d,]+)\2$/, "$1-$3$2")
+            : stat.c[k];
+        };
+        // 세로축 이름이 잘리지 않도록 가장 긴 이름에 맞추어 여백을 정함
+        const textWidth = (s) =>
+          [...s].reduce((w, ch) => w + (/[ㄱ-힣]/.test(ch) ? 10.5 : 6.8), 0);
+        const left = Math.max(
+          narrow ? 26 : 44,
+          Math.ceil(Math.max(...ticks.map((k) => textWidth(tickLabel(k)))) + 12)
+        );
         const slotW = (W - left - right) / slots.length;
+        const yearStep = slotW < 13 ? 2 : 1; // 칸이 좁으면 연도를 한 칸씩 건너뛰어 표시
         const x = (k) => left + (k + 0.5) * slotW;
         const yy = (v) => H - bottom - ((v - y0) / (y1 - y0 || 1)) * (H - top - bottom);
         const digits = stat.t === "mean" ? 2 : 1;
@@ -1267,6 +1402,27 @@
           .map(({ y, i }, k) => ({ y, i, k }))
           .filter((s) => s.i !== null && s.i >= 0)
           .map((s) => ({ ...s, m: stat.m[s.i] }));
+        // 숫자가 겹치지 않도록, 최근 연도부터 간격이 충분한 점에만 숫자를 표시
+        const labelled = new Set();
+        let edge = Infinity;
+        for (const p of points.slice().reverse()) {
+          const half = fmt(p.m).length * 3.2 + 2;
+          if (x(p.k) + half > edge) continue;
+          labelled.add(p.k);
+          edge = x(p.k) - half;
+        }
+        const full = (v) =>
+          byCategory
+            ? stat.c[v]
+            : name + " " + fmt(v) + (stat.u && stat.k !== "scale" ? stat.u : "");
+        // 양옆보다 낮은 점은 선과 겹치지 않도록 숫자를 아래에 표시
+        const isDip = (n) =>
+          n > 0 &&
+          n < points.length - 1 &&
+          points[n - 1].m > points[n].m &&
+          points[n + 1].m > points[n].m &&
+          yy(points[n].m) + 22 < H - bottom;
+        const tipPoint = tip === null ? null : points.find((p) => p.k === tip);
 
         return (
           <div>
@@ -1275,7 +1431,19 @@
               {stat.k === "scale" &&
                 " · " + stat.c[0] + " ~ " + stat.c[stat.c.length - 1]}
             </div>
-            <div className="scrollX" ref={scrollRef}>
+            <div className="stackBox" ref={boxRef} onMouseLeave={() => setTip(null)}>
+              {tipPoint && (
+                <div
+                  className="stackTip"
+                  style={{
+                    left: x(tipPoint.k),
+                    bottom: H - yy(tipPoint.m) + 10,
+                    transform: "translateX(-" + (x(tipPoint.k) / W) * 100 + "%)",
+                  }}
+                >
+                  {tipPoint.y}년 <b>{full(tipPoint.m)}</b>
+                </div>
+              )}
               <svg
                 className="lineChart"
                 viewBox={"0 0 " + W + " " + H}
@@ -1303,11 +1471,7 @@
                   <g key={k}>
                     <line x1={left} x2={W - right} y1={yy(k)} y2={yy(k)} stroke="#e2e8f0" />
                     <text x={left - 8} y={yy(k) + 4} textAnchor="end">
-                      {byCategory
-                        ? stat.c[k]
-                        : stat.u === "년" && k > 1900
-                        ? k
-                        : k.toLocaleString()}
+                      {tickLabel(k)}
                     </text>
                   </g>
                 ))}
@@ -1323,11 +1487,7 @@
                         fill={i === null ? "url(#" + hatch + ")" : "#f9fafb"}
                         stroke={i === null ? "#eef1f5" : "#94a3b8"}
                         strokeDasharray={i === null ? undefined : "3 3"}
-                      >
-                        <title>
-                          {y + (i === null ? "년: 조사하지 않음" : "년: 응답자 없음")}
-                        </title>
-                      </rect>
+                      />
                     )}
                     {i !== null && i < 0 && (
                       <text x={x(k)} y={(H - bottom + top) / 2} textAnchor="middle">
@@ -1340,7 +1500,8 @@
                       y={H - 8}
                       textAnchor="middle"
                     >
-                      {y}
+                      {(slots.length - 1 - k) % yearStep === 0 &&
+                        (narrow ? String(y).slice(2) : y)}
                     </text>
                   </g>
                 ))}
@@ -1359,14 +1520,43 @@
                   />
                 ))}
                 {points.map((p, n) => (
-                  <g key={p.y} data-latest={n === points.length - 1 ? "" : undefined}>
-                    <circle cx={x(p.k)} cy={yy(p.m)} r="4" fill="#2563eb" stroke="#f9fafb" strokeWidth="2" />
-                    {!byCategory && (
-                      <text className="val" x={x(p.k)} y={yy(p.m) - 10} textAnchor="middle">
+                  <g key={p.y}>
+                    <circle
+                      cx={x(p.k)}
+                      cy={yy(p.m)}
+                      r={(narrow ? 2.5 : 4) + (p.k === tip ? 1.5 : 0)}
+                      fill="#2563eb"
+                      stroke="#f9fafb"
+                      strokeWidth={narrow ? 1 : 2}
+                    />
+                    {!byCategory && labelled.has(p.k) && (
+                      <text
+                        className="val"
+                        x={x(p.k)}
+                        y={yy(p.m) + (isDip(n) ? 18 : -10)}
+                        textAnchor="middle"
+                      >
                         {fmt(p.m)}
                       </text>
                     )}
                   </g>
+                ))}
+                {slots.map(({ y, i }, k) => (
+                  <rect
+                    key={"hit" + y}
+                    x={x(k) - slotW / 2}
+                    y={0}
+                    width={slotW}
+                    height={H}
+                    fill="transparent"
+                    onMouseMove={() => setTip(i !== null && i >= 0 ? k : null)}
+                  >
+                    {(i === null || i < 0) && (
+                      <title>
+                        {y + (i === null ? "년: 조사하지 않음" : "년: 응답자 없음")}
+                      </title>
+                    )}
+                  </rect>
                 ))}
               </svg>
             </div>
