@@ -825,19 +825,22 @@
           .replaceAll("'", "&#39;");
       }
 
+      /* 조사 연도 (변수 정보의 연도와 응답 비율이 있는 연도) */
+      function surveyYears(years, stat) {
+        const all = new Set((years || []).map((y) => parseInt(y, 10)));
+        if (stat) stat.y.forEach((y) => all.add(y));
+        return Array.from(all).sort((a, b) => a - b);
+      }
+
       /* ---------- Timeline ---------- */
       function Timeline({ years, stat, selectedYear, onSelectYear }) {
-        const dataYears = new Set(stat ? stat.y : []);
-        const setYears = new Set([
-          ...(years || []).map((y) => parseInt(y, 10)),
-          ...dataYears,
-        ]);
+        const setYears = new Set(surveyYears(years, stat));
         return (
           <div className="timelineWrapper">
             <div className="timelineYears">
               {YEAR_AXIS.map((y) => {
                 const active = setYears.has(y);
-                if (dataYears.has(y)) {
+                if (stat && active) {
                   const selected = y === selectedYear;
                   return (
                     <button
@@ -856,11 +859,7 @@
                 }
                 return (
                   <div key={y} className={"yearBlock" + (active ? " on" : "")}>
-                    {active && (
-                      <span className="yearTooltip">
-                        {stat ? y + " (자료 없음)" : y}
-                      </span>
-                    )}
+                    {active && <span className="yearTooltip">{y}</span>}
                   </div>
                 );
               })}
@@ -903,10 +902,12 @@
 
       function Distribution({ stat, yearIdx }) {
         const [expanded, setExpanded] = React.useState(false);
+        const empty = yearIdx < 0; // 그 해에 응답한 사람이 없음
 
         if (stat.k === "cont") {
-          const [mean, q1, median, q3] = stat.s[yearIdx];
-          const won = (v) => Math.round(v).toLocaleString() + stat.u;
+          const [mean, q1, median, q3] = empty ? [] : stat.s[yearIdx];
+          const won = (v) =>
+            empty ? "-" : Math.round(v).toLocaleString() + stat.u;
           return (
             <div>
               <div className="summaryStats">
@@ -921,10 +922,13 @@
 
         const highest = Math.max(...stat.p.map((row) => Math.max(...row)));
         const scaleMax = highest > 50 ? 100 : highest > 25 ? 50 : 25;
-        let rows = stat.c.map((label, i) => ({ label, v: stat.p[i][yearIdx] }));
+        let rows = stat.c.map((label, i) => ({
+          label,
+          v: empty ? 0 : stat.p[i][yearIdx],
+        }));
         if (stat.o) rows = rows.slice().sort((a, b) => b.v - a.v);
         const shown = stat.o && !expanded ? rows.slice(0, TOP_N) : rows;
-        const missing = stat.d ? stat.d[yearIdx] : 0;
+        const missing = stat.d && !empty ? stat.d[yearIdx] : 0;
 
         return (
           <div>
@@ -937,7 +941,7 @@
                     style={{ width: (r.v / scaleMax) * 100 + "%" }}
                   />
                 </div>
-                <div className="barPct">{pct(r.v)}</div>
+                <div className="barPct">{empty ? "-" : pct(r.v)}</div>
               </div>
             ))}
             {missing > 0 && (
@@ -1227,7 +1231,11 @@
                 <span className="statN">
                   {trend
                     ? "(" + stat.y[0] + "-" + stat.y[stat.y.length - 1] + "년)"
-                    : "(" + year + "년, " + stat.n[yearIdx].toLocaleString() + "명)"}
+                    : "(" +
+                      year +
+                      "년, " +
+                      (yearIdx < 0 ? 0 : stat.n[yearIdx]).toLocaleString() +
+                      "명)"}
                 </span>
               </div>
               {stat.t && (
@@ -1339,7 +1347,9 @@
         const [open, setOpen] = React.useState(false);
         const [pickedYear, setPickedYear] = React.useState(null);
         const [mode, setMode] = React.useState("dist"); // "dist" | "trend"
-        const year = stat ? pickedYear || stat.y[stat.y.length - 1] : null;
+        const year = stat
+          ? pickedYear || surveyYears(row.years, stat).pop()
+          : null;
 
         function selectYear(y) {
           setPickedYear(y);
