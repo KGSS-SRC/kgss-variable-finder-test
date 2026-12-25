@@ -893,14 +893,6 @@
       const MISSING_LABEL = "모르겠다/무응답";
       const pct = (v) => v.toFixed(1) + "%";
 
-      function StatNote() {
-        return (
-          <div className="statNote">
-            가중치를 적용한 비율이며 비해당은 제외했습니다.
-          </div>
-        );
-      }
-
       function MoreButton({ hidden, expanded, onToggle }) {
         return (
           <button type="button" className="toggleMore moreItems" onClick={onToggle}>
@@ -922,9 +914,6 @@
                 <div><span>평균</span>{won(mean)}</div>
                 <div><span>하위 25%</span>{won(q1)}</div>
                 <div><span>상위 25%</span>{won(q3)}</div>
-              </div>
-              <div className="statNote">
-                가중치를 적용한 값이며 모르겠다/무응답과 비해당은 제외했습니다.
               </div>
             </div>
           );
@@ -970,7 +959,6 @@
                 onToggle={() => setExpanded((e) => !e)}
               />
             )}
-            <StatNote />
           </div>
         );
       }
@@ -987,8 +975,6 @@
         }));
         if (stat.d)
           series.push({ label: MISSING_LABEL, color: MISSING_COLOR, v: stat.d });
-        const first = stat.y[0];
-        const slots = stat.y[stat.y.length - 1] - first + 1;
 
         return (
           <div>
@@ -1006,7 +992,7 @@
             <div
               className="stackGrid"
               style={{
-                gridTemplateColumns: "repeat(" + slots + ", minmax(0, 56px))",
+                gridTemplateColumns: "repeat(" + stat.y.length + ", minmax(0, 56px))",
               }}
             >
               {stat.y.map((y, i) => (
@@ -1014,7 +1000,7 @@
                   key={y}
                   type="button"
                   className={"stackCol" + (i === active ? " active" : "")}
-                  style={{ gridColumn: y - first + 1, gridRow: 1 }}
+                  style={{ gridColumn: i + 1, gridRow: 1 }}
                   aria-label={
                     y +
                     "년: " +
@@ -1038,18 +1024,17 @@
                     ))}
                 </button>
               ))}
-              {stat.y.map((y) => (
+              {stat.y.map((y, i) => (
                 <div
                   key={"label" + y}
                   className="stackYear"
-                  style={{ gridColumn: y - first + 1, gridRow: 2 }}
+                  style={{ gridColumn: i + 1, gridRow: 2 }}
                 >
                   <span className="fullYear">{y}</span>
                   <span className="shortYear">{String(y).slice(2)}</span>
                 </div>
               ))}
             </div>
-            <StatNote />
           </div>
         );
       }
@@ -1119,7 +1104,6 @@
                 onToggle={() => setExpanded((e) => !e)}
               />
             )}
-            <StatNote />
           </div>
         );
       }
@@ -1225,9 +1209,6 @@
                   </g>
                 ))}
               </svg>
-            </div>
-            <div className="statNote">
-              가중치를 적용한 값이며 모르겠다/무응답과 비해당은 제외했습니다.
             </div>
           </div>
         );
