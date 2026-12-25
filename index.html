@@ -343,9 +343,6 @@
       .barRow.missing {
         color: var(--muted);
       }
-      .barRow.missing .barFill {
-        background: #cbd5e1;
-      }
       .barPct {
         text-align: right;
         font-variant-numeric: tabular-nums;
@@ -874,7 +871,9 @@
       }
 
       /* ---------- Response percentages ---------- */
-      /* stat: y 연도, n 사례 수, c 응답 항목, p 비율[항목][연도], d 모르겠다/무응답,
+      /* 항목과 비율은 코드북 기준: 비해당을 포함한 그 해 전체 응답자가 분모
+         stat: y 연도, n 사례 수, c 응답 항목, p 비율[항목][연도],
+         d 모르겠다/무응답 비율, x 비해당 비율, dl·xl 코드북의 표기가 다를 때의 이름,
          t 추이 방식, m 평균·중앙값, q 순서 없는 항목, o 항목이 많아 일부만 먼저 표시 */
       const TOP_N = 10;
       const ORDERED = ["#12386b", "#1c56a3", "#2f77d0", "#5f9ae0", "#8fb8ea", "#b4cff2", "#d3e3f8"];
@@ -888,9 +887,21 @@
         7: [0, 1, 2, 3, 4, 5, 6],
       };
       const NOMINAL = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2"];
-      const MISSING_COLOR = "#cbd5e1";
-      const MISSING_LABEL = "모르겠다/무응답";
       const pct = (v) => v.toFixed(1) + "%";
+
+      /* 회색으로 표시하는 행: 모르겠다/무응답, 비해당 */
+      function grayRows(stat) {
+        const rows = [];
+        if (stat.d)
+          rows.push({
+            label: stat.dl || "모르겠다/선택할 수 없음/무응답",
+            color: "#94a3b8",
+            v: stat.d,
+          });
+        if (stat.x)
+          rows.push({ label: stat.xl || "비해당", color: "#cbd5e1", v: stat.x });
+        return rows;
+      }
 
       function MoreButton({ hidden, expanded, onToggle }) {
         return (
@@ -920,7 +931,16 @@
           );
         }
 
-        const highest = Math.max(...stat.p.map((row) => Math.max(...row)));
+        const gray = empty
+          ? [{ label: stat.xl || "비해당", color: "#cbd5e1", v: 100 }]
+          : grayRows(stat)
+              .map((g) => ({ ...g, v: g.v[yearIdx] }))
+              .filter((g) => g.v > 0);
+        const highest = Math.max(
+          ...stat.p.map((row) => Math.max(...row)),
+          ...grayRows(stat).map((g) => Math.max(...g.v)),
+          empty ? 100 : 0
+        );
         const scaleMax = highest > 50 ? 100 : highest > 25 ? 50 : 25;
         let rows = stat.c.map((label, i) => ({
           label,
@@ -928,7 +948,6 @@
         }));
         if (stat.o) rows = rows.slice().sort((a, b) => b.v - a.v);
         const shown = stat.o && !expanded ? rows.slice(0, TOP_N) : rows;
-        const missing = stat.d && !empty ? stat.d[yearIdx] : 0;
 
         return (
           <div>
@@ -944,18 +963,21 @@
                 <div className="barPct">{empty ? "-" : pct(r.v)}</div>
               </div>
             ))}
-            {missing > 0 && (
-              <div className="barRow missing">
-                <div>{MISSING_LABEL}</div>
+            {gray.map((g) => (
+              <div key={g.label} className="barRow missing">
+                <div>{g.label}</div>
                 <div className="barTrack">
                   <div
                     className="barFill"
-                    style={{ width: (missing / scaleMax) * 100 + "%" }}
+                    style={{
+                      width: (g.v / scaleMax) * 100 + "%",
+                      background: g.color,
+                    }}
                   />
                 </div>
-                <div className="barPct">{pct(missing)}</div>
+                <div className="barPct">{pct(g.v)}</div>
               </div>
-            )}
+            ))}
             {stat.o && (
               <MoreButton
                 hidden={rows.length - TOP_N}
@@ -969,16 +991,16 @@
 
       function StackTrend({ stat }) {
         const [active, setActive] = React.useState(stat.y.length - 1);
+        // 어느 해에도 응답이 없는 항목은 추이에서 제외
+        const items = stat.c
+          .map((label, i) => ({ label, v: stat.p[i] }))
+          .filter((s) => s.v.some((v) => v > 0));
         const colors = stat.q
           ? NOMINAL
-          : ORDERED_PICK[stat.c.length].map((i) => ORDERED[i]);
-        const series = stat.c.map((label, i) => ({
-          label,
-          color: colors[i],
-          v: stat.p[i],
-        }));
-        if (stat.d)
-          series.push({ label: MISSING_LABEL, color: MISSING_COLOR, v: stat.d });
+          : ORDERED_PICK[items.length].map((i) => ORDERED[i]);
+        const series = items
+          .map((s, i) => ({ ...s, color: colors[i] }))
+          .concat(grayRows(stat));
 
         return (
           <div>
@@ -1086,18 +1108,18 @@
                       ))}
                     </tr>
                   ))}
-                  {stat.d && (
-                    <tr>
+                  {grayRows(stat).map((g) => (
+                    <tr key={g.label}>
                       <th scope="row" style={{ color: "var(--muted)" }}>
-                        {MISSING_LABEL}
+                        {g.label}
                       </th>
-                      {stat.d.map((v, i) => (
+                      {g.v.map((v, i) => (
                         <td key={i} style={{ color: "var(--muted)" }}>
                           {v.toFixed(1)}
                         </td>
                       ))}
                     </tr>
-                  )}
+                  ))}
                 </tbody>
               </table>
             </div>
