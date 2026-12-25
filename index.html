@@ -426,6 +426,42 @@
       .shortYear {
         display: none;
       }
+      .stackYear.on {
+        color: #334155;
+      }
+      .noSurvey {
+        background: repeating-linear-gradient(
+          135deg,
+          #d9dee6 0 3px,
+          #f8fafc 3px 7px
+        );
+        border: 1px solid #cbd5e1;
+        border-radius: 3px;
+        box-sizing: border-box;
+      }
+      .noAnswer {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px dashed #94a3b8;
+        border-radius: 3px;
+        box-sizing: border-box;
+        font-size: 0.7rem;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .trendKey {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 8px;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+      .trendKey i {
+        width: 16px;
+        height: 12px;
+      }
       .scrollX {
         overflow-x: auto;
       }
@@ -437,8 +473,15 @@
       }
       .heatTable th {
         font-weight: 400;
-        color: var(--muted);
+        color: #94a3b8;
         text-align: center;
+      }
+      .heatTable th.on {
+        color: #334155;
+      }
+      .heatTable td.noAnswer {
+        display: table-cell;
+        vertical-align: middle;
       }
       .heatTable th[scope="row"] {
         position: sticky;
@@ -475,6 +518,10 @@
       }
       .lineChart .axisYear {
         font-size: 10px;
+        fill: #94a3b8;
+      }
+      .lineChart .axisYear.on {
+        fill: #334155;
       }
 
       .moduleMeta {
@@ -776,6 +823,9 @@
         .stackGrid {
           gap: 2px;
         }
+        .stackGrid .noAnswer {
+          font-size: 0.55rem;
+        }
         .fullYear {
           display: none;
         }
@@ -972,7 +1022,43 @@
         );
       }
 
-      function StackTrend({ stat }) {
+      /* 추이 그래프의 틀: 전체 조사 연도를 같은 폭의 칸으로 나열
+         i는 stat.y에서의 위치, 조사했지만 응답자가 없으면 -1, 조사하지 않았으면 null */
+      function trendSlots(stat, years) {
+        const surveyed = new Set(surveyYears(years, stat));
+        return YEAR_AXIS.map((y) => ({
+          y,
+          i: surveyed.has(y) ? stat.y.indexOf(y) : null,
+        }));
+      }
+
+      function TrendKey({ slots }) {
+        if (slots.every((s) => s.i !== null)) return null;
+        return (
+          <div className="trendKey">
+            <i className="noSurvey" />
+            조사하지 않은 해
+          </div>
+        );
+      }
+
+      /* 가로로 넘칠 때 가장 최근에 조사한 해가 보이도록 이동 */
+      function useLatestVisible() {
+        const ref = React.useRef(null);
+        React.useEffect(() => {
+          const box = ref.current;
+          const target = box && box.querySelector("[data-latest]");
+          if (!target || box.scrollWidth <= box.clientWidth) return;
+          const edge =
+            target.getBoundingClientRect().right -
+            box.getBoundingClientRect().left +
+            box.scrollLeft;
+          box.scrollLeft = edge - box.clientWidth + 12;
+        }, []);
+        return ref;
+      }
+
+      function StackTrend({ stat, slots }) {
         const [active, setActive] = React.useState(stat.y.length - 1);
         // 어느 해에도 응답이 없는 항목은 추이에서 제외
         const items = stat.c
@@ -1005,111 +1091,143 @@
             <div
               className="stackGrid"
               style={{
-                gridTemplateColumns: "repeat(" + stat.y.length + ", minmax(0, 56px))",
+                gridTemplateColumns: "repeat(" + slots.length + ", minmax(0, 1fr))",
               }}
             >
-              {stat.y.map((y, i) => (
-                <button
-                  key={y}
-                  type="button"
-                  className={"stackCol" + (i === active ? " active" : "")}
-                  style={{ gridColumn: i + 1, gridRow: 1 }}
-                  aria-label={
-                    y +
-                    "년: " +
-                    series.map((s) => s.label + " " + pct(s.v[i])).join(", ")
-                  }
-                  onMouseEnter={() => setActive(i)}
-                  onFocus={() => setActive(i)}
-                  onClick={() => setActive(i)}
-                >
-                  {series
-                    .filter((s) => s.v[i] > 0)
-                    .map((s) => (
-                      <div
-                        key={s.label}
-                        style={{
-                          flex: s.v[i] + " 0 0",
-                          width: "100%",
-                          background: s.color,
-                        }}
-                      />
-                    ))}
-                </button>
-              ))}
-              {stat.y.map((y, i) => (
+              {slots.map(({ y, i }) => {
+                if (i === null)
+                  return (
+                    <div key={y} className="noSurvey" title={y + "년: 조사하지 않음"} />
+                  );
+                if (i < 0)
+                  return (
+                    <div key={y} className="noAnswer" title={y + "년: 응답자 없음"}>
+                      0명
+                    </div>
+                  );
+                return (
+                  <button
+                    key={y}
+                    type="button"
+                    className={"stackCol" + (i === active ? " active" : "")}
+                    aria-label={
+                      y +
+                      "년: " +
+                      series.map((s) => s.label + " " + pct(s.v[i])).join(", ")
+                    }
+                    onMouseEnter={() => setActive(i)}
+                    onFocus={() => setActive(i)}
+                    onClick={() => setActive(i)}
+                  >
+                    {series
+                      .filter((s) => s.v[i] > 0)
+                      .map((s) => (
+                        <div
+                          key={s.label}
+                          style={{
+                            flex: s.v[i] + " 0 0",
+                            width: "100%",
+                            background: s.color,
+                          }}
+                        />
+                      ))}
+                  </button>
+                );
+              })}
+              {slots.map(({ y, i }) => (
                 <div
                   key={"label" + y}
-                  className="stackYear"
-                  style={{ gridColumn: i + 1, gridRow: 2 }}
+                  className={"stackYear" + (i === null ? "" : " on")}
                 >
                   <span className="fullYear">{y}</span>
                   <span className="shortYear">{String(y).slice(2)}</span>
                 </div>
               ))}
             </div>
+            <TrendKey slots={slots} />
           </div>
         );
       }
 
-      function HeatTrend({ stat }) {
+      function HeatTrend({ stat, slots }) {
         const [expanded, setExpanded] = React.useState(false);
+        const scrollRef = useLatestVisible();
         const last = stat.y.length - 1;
         let rows = stat.c.map((label, i) => ({ label, v: stat.p[i] }));
         if (stat.o) rows = rows.slice().sort((a, b) => b.v[last] - a.v[last]);
         const shown = stat.o && !expanded ? rows.slice(0, TOP_N) : rows;
         const highest = Math.max(...stat.p.map((row) => Math.max(...row)));
+        const lines = shown.map((r) => ({ ...r, missing: false }));
+        if (stat.d) lines.push({ label: missingLabel(stat), v: stat.d, missing: true });
+        const muted = { color: "var(--muted)" };
 
         return (
           <div>
-            <div className="scrollX">
+            <div className="scrollX" ref={scrollRef}>
               <table className="heatTable">
                 <thead>
                   <tr>
                     <th scope="row">
                       <span className="statN">단위: %</span>
                     </th>
-                    {stat.y.map((y) => (
-                      <th key={y} scope="col">
+                    {slots.map(({ y, i }) => (
+                      <th
+                        key={y}
+                        scope="col"
+                        className={i === null ? undefined : "on"}
+                        data-latest={i === last ? "" : undefined}
+                      >
                         {y}
                       </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {shown.map((r) => (
+                  {lines.map((r, k) => (
                     <tr key={r.label}>
-                      <th scope="row">{r.label}</th>
-                      {r.v.map((v, i) => (
-                        <td
-                          key={i}
-                          style={{
-                            background:
-                              "rgba(59, 130, 246, " +
-                              (0.04 + (v / highest) * 0.5).toFixed(2) +
-                              ")",
-                          }}
-                        >
-                          {v.toFixed(1)}
-                        </td>
-                      ))}
+                      <th scope="row" style={r.missing ? muted : undefined}>
+                        {r.label}
+                      </th>
+                      {slots.map(({ y, i }) => {
+                        // 응답이 없는 해는 위에서 아래까지 한 칸으로 표시
+                        if (i === null || i < 0)
+                          return k > 0 ? null : (
+                            <td
+                              key={y}
+                              rowSpan={lines.length}
+                              className={i === null ? "noSurvey" : "noAnswer"}
+                              title={
+                                y + (i === null ? "년: 조사하지 않음" : "년: 응답자 없음")
+                              }
+                            >
+                              {i === null ? "" : "0명"}
+                            </td>
+                          );
+                        const v = r.v[i];
+                        return (
+                          <td
+                            key={y}
+                            style={
+                              r.missing
+                                ? muted
+                                : {
+                                    background:
+                                      "rgba(59, 130, 246, " +
+                                      (0.04 + (v / highest) * 0.5).toFixed(2) +
+                                      ")",
+                                  }
+                            }
+                          >
+                            {v.toFixed(1)}
+                          </td>
+                        );
+                      })}
                     </tr>
                   ))}
-                  {stat.d && (
-                    <tr>
-                      <th scope="row" style={{ color: "var(--muted)" }}>
-                        {missingLabel(stat)}
-                      </th>
-                      {stat.d.map((v, i) => (
-                        <td key={i} style={{ color: "var(--muted)" }}>
-                          {v.toFixed(1)}
-                        </td>
-                      ))}
-                    </tr>
-                  )}
                 </tbody>
               </table>
             </div>
+            <TrendKey slots={slots} />
             {stat.o && (
               <MoreButton
                 hidden={rows.length - TOP_N}
@@ -1121,7 +1239,9 @@
         );
       }
 
-      function LineTrend({ stat }) {
+      function LineTrend({ stat, slots }) {
+        const scrollRef = useLatestVisible();
+        const hatch = "hatch" + React.useId().replace(/:/g, "");
         const byCategory = stat.t === "medcat";
         const W = 800;
         const H = 210;
@@ -1155,9 +1275,8 @@
           if (stat.k === "scale")
             ticks = [...new Set([y0, ...ticks.filter((k) => k - y0 > 1), y1])];
         }
-        const first = stat.y[0];
-        const span = stat.y[stat.y.length - 1] - first || 1;
-        const x = (y) => left + 14 + ((y - first) / span) * (W - left - right - 28);
+        const slotW = (W - left - right) / slots.length;
+        const x = (k) => left + (k + 0.5) * slotW;
         const yy = (v) => H - bottom - ((v - y0) / (y1 - y0 || 1)) * (H - top - bottom);
         const digits = stat.t === "mean" ? 2 : 1;
         const fmt = (v) =>
@@ -1169,6 +1288,10 @@
         const name = stat.t === "mean" ? "평균" : "중앙값";
         const showUnit = stat.u && stat.k !== "scale" ? " (단위: " + stat.u + ")" : "";
         const text = (v) => (byCategory ? stat.c[v] : fmt(v));
+        const points = slots
+          .map(({ y, i }, k) => ({ y, i, k }))
+          .filter((s) => s.i !== null && s.i >= 0)
+          .map((s) => ({ ...s, m: stat.m[s.i] }));
 
         return (
           <div>
@@ -1177,7 +1300,7 @@
               {stat.k === "scale" &&
                 " · " + stat.c[0] + " ~ " + stat.c[stat.c.length - 1]}
             </div>
-            <div className="scrollX">
+            <div className="scrollX" ref={scrollRef}>
               <svg
                 className="lineChart"
                 viewBox={"0 0 " + W + " " + H}
@@ -1189,6 +1312,18 @@
                   stat.y.map((y, i) => y + "년 " + text(stat.m[i])).join(", ")
                 }
               >
+                <defs>
+                  <pattern
+                    id={hatch}
+                    width="7"
+                    height="7"
+                    patternUnits="userSpaceOnUse"
+                    patternTransform="rotate(45)"
+                  >
+                    <rect width="7" height="7" fill="#f8fafc" />
+                    <rect width="3" height="7" fill="#d9dee6" />
+                  </pattern>
+                </defs>
                 {ticks.map((k) => (
                   <g key={k}>
                     <line x1={left} x2={W - right} y1={yy(k)} y2={yy(k)} stroke="#e2e8f0" />
@@ -1201,33 +1336,71 @@
                     </text>
                   </g>
                 ))}
-                <polyline
-                  points={stat.y.map((y, i) => x(y) + "," + yy(stat.m[i])).join(" ")}
-                  fill="none"
-                  stroke="#2563eb"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                />
-                {stat.y.map((y, i) => (
+                {slots.map(({ y, i }, k) => (
                   <g key={y}>
-                    <circle cx={x(y)} cy={yy(stat.m[i])} r="4" fill="#2563eb" stroke="#f9fafb" strokeWidth="2" />
-                    {!byCategory && (
-                      <text className="val" x={x(y)} y={yy(stat.m[i]) - 10} textAnchor="middle">
-                        {fmt(stat.m[i])}
+                    {(i === null || i < 0) && (
+                      <rect
+                        x={x(k) - slotW / 2 + 1.5}
+                        y={top - 12}
+                        width={slotW - 3}
+                        height={H - top - bottom + 12}
+                        rx="3"
+                        fill={i === null ? "url(#" + hatch + ")" : "#f9fafb"}
+                        stroke={i === null ? "#cbd5e1" : "#94a3b8"}
+                        strokeDasharray={i === null ? undefined : "3 3"}
+                      >
+                        <title>
+                          {y + (i === null ? "년: 조사하지 않음" : "년: 응답자 없음")}
+                        </title>
+                      </rect>
+                    )}
+                    {i !== null && i < 0 && (
+                      <text x={x(k)} y={(H - bottom + top) / 2} textAnchor="middle">
+                        0명
                       </text>
                     )}
-                    <text className="axisYear" x={x(y)} y={H - 8} textAnchor="middle">
+                    <text
+                      className={"axisYear" + (i === null ? "" : " on")}
+                      x={x(k)}
+                      y={H - 8}
+                      textAnchor="middle"
+                    >
                       {y}
                     </text>
                   </g>
                 ))}
+                {points.slice(1).map((p, n) => (
+                  // 조사하지 않은 해를 건너뛰는 구간은 점선으로 연결
+                  <line
+                    key={p.y}
+                    x1={x(points[n].k)}
+                    y1={yy(points[n].m)}
+                    x2={x(p.k)}
+                    y2={yy(p.m)}
+                    stroke="#2563eb"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeDasharray={p.k - points[n].k > 1 ? "2 6" : undefined}
+                  />
+                ))}
+                {points.map((p, n) => (
+                  <g key={p.y} data-latest={n === points.length - 1 ? "" : undefined}>
+                    <circle cx={x(p.k)} cy={yy(p.m)} r="4" fill="#2563eb" stroke="#f9fafb" strokeWidth="2" />
+                    {!byCategory && (
+                      <text className="val" x={x(p.k)} y={yy(p.m) - 10} textAnchor="middle">
+                        {fmt(p.m)}
+                      </text>
+                    )}
+                  </g>
+                ))}
               </svg>
             </div>
+            <TrendKey slots={slots} />
           </div>
         );
       }
 
-      function StatPanel({ stat, year, mode, onMode }) {
+      function StatPanel({ stat, years, year, mode, onMode }) {
         const yearIdx = stat.y.indexOf(year);
         const trend = mode === "trend" && stat.t;
         const Trend =
@@ -1258,7 +1431,11 @@
                 </div>
               )}
             </div>
-            {trend ? <Trend stat={stat} /> : <Distribution stat={stat} yearIdx={yearIdx} />}
+            {trend ? (
+              <Trend stat={stat} slots={trendSlots(stat, years)} />
+            ) : (
+              <Distribution stat={stat} yearIdx={yearIdx} />
+            )}
           </div>
         );
       }
@@ -1270,6 +1447,7 @@
         modules,
         submodules,
         keywords,
+        years,
         stat,
         year,
         mode,
@@ -1294,7 +1472,13 @@
 
             <div className="detailsSection" style={{ marginTop: "12px" }}>
               {stat ? (
-                <StatPanel stat={stat} year={year} mode={mode} onMode={onMode} />
+                <StatPanel
+                  stat={stat}
+                  years={years}
+                  year={year}
+                  mode={mode}
+                  onMode={onMode}
+                />
               ) : (
                 <React.Fragment>
                   <div className="detailsTitle">응답 항목</div>
@@ -1392,6 +1576,7 @@
                 modules={row.modules}
                 submodules={row.submodules}
                 keywords={row.keywords}
+                years={row.years}
                 stat={stat}
                 year={year}
                 mode={mode}
