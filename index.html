@@ -432,10 +432,10 @@
       .noSurvey {
         background: repeating-linear-gradient(
           135deg,
-          #d9dee6 0 3px,
-          #f8fafc 3px 7px
+          #e6eaef 0 1px,
+          #f3f5f8 1px 6px
         );
-        border: 1px solid #cbd5e1;
+        border: 1px solid #e8ecf1;
         border-radius: 3px;
         box-sizing: border-box;
       }
@@ -461,6 +461,7 @@
       .trendKey i {
         width: 16px;
         height: 12px;
+        border-color: #d5dbe3;
       }
       .scrollX {
         overflow-x: auto;
@@ -1315,13 +1316,13 @@
                 <defs>
                   <pattern
                     id={hatch}
-                    width="7"
-                    height="7"
+                    width="6"
+                    height="6"
                     patternUnits="userSpaceOnUse"
                     patternTransform="rotate(45)"
                   >
-                    <rect width="7" height="7" fill="#f8fafc" />
-                    <rect width="3" height="7" fill="#d9dee6" />
+                    <rect width="6" height="6" fill="#f3f5f8" />
+                    <rect width="1" height="6" fill="#e6eaef" />
                   </pattern>
                 </defs>
                 {ticks.map((k) => (
@@ -1346,7 +1347,7 @@
                         height={H - top - bottom + 12}
                         rx="3"
                         fill={i === null ? "url(#" + hatch + ")" : "#f9fafb"}
-                        stroke={i === null ? "#cbd5e1" : "#94a3b8"}
+                        stroke={i === null ? "#e8ecf1" : "#94a3b8"}
                         strokeDasharray={i === null ? undefined : "3 3"}
                       >
                         <title>
