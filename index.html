@@ -280,9 +280,8 @@
         cursor: pointer;
       }
       .yearBlock.selected {
-        background: #047857;
-        border-color: #047857;
-        box-shadow: 0 0 0 2px #fff, 0 0 0 3px #047857;
+        z-index: 1; /* 옆 칸에 테두리가 가려지지 않도록 */
+        box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px #047857;
       }
 
       /* response percentages */
@@ -449,19 +448,6 @@
         font-size: 0.7rem;
         color: var(--muted);
         white-space: nowrap;
-      }
-      .trendKey {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        margin-top: 8px;
-        font-size: 0.75rem;
-        color: var(--muted);
-      }
-      .trendKey i {
-        width: 16px;
-        height: 12px;
-        border-color: #d5dbe3;
       }
       .scrollX {
         overflow-x: auto;
@@ -1033,16 +1019,6 @@
         }));
       }
 
-      function TrendKey({ slots }) {
-        if (slots.every((s) => s.i !== null)) return null;
-        return (
-          <div className="trendKey">
-            <i className="noSurvey" />
-            조사하지 않은 해
-          </div>
-        );
-      }
-
       /* 가로로 넘칠 때 가장 최근에 조사한 해가 보이도록 이동 */
       function useLatestVisible() {
         const ref = React.useRef(null);
@@ -1145,7 +1121,6 @@
                 </div>
               ))}
             </div>
-            <TrendKey slots={slots} />
           </div>
         );
       }
@@ -1228,7 +1203,6 @@
                 </tbody>
               </table>
             </div>
-            <TrendKey slots={slots} />
             {stat.o && (
               <MoreButton
                 hidden={rows.length - TOP_N}
@@ -1396,7 +1370,6 @@
                 ))}
               </svg>
             </div>
-            <TrendKey slots={slots} />
           </div>
         );
       }
@@ -1410,16 +1383,16 @@
           <div>
             <div className="statHead">
               <div className="detailsTitle">
-                {trend ? "연도별 추이 " : "응답 분포 "}
-                <span className="statN">
-                  {trend
-                    ? "(" + stat.y[0] + "-" + stat.y[stat.y.length - 1] + "년)"
-                    : "(" +
+                {trend ? "연도별 추이" : "응답 분포 "}
+                {!trend && (
+                  <span className="statN">
+                    {"(" +
                       year +
                       "년, " +
                       (yearIdx < 0 ? 0 : stat.n[yearIdx]).toLocaleString() +
                       "명)"}
-                </span>
+                  </span>
+                )}
               </div>
               {stat.t && (
                 <div className="segmented" role="group" aria-label="보기 방식">
