@@ -128,6 +128,7 @@
 
       .results {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 12px;
         margin-top: 8px;
       }
@@ -138,6 +139,7 @@
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
         padding: 16px;
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 8px;
       }
       .summaryRow {
@@ -271,6 +273,213 @@
       .itemsList li {
         margin-bottom: 2px;
       }
+      button.yearBlock {
+        padding: 0;
+        font: inherit;
+        min-width: 0;
+        cursor: pointer;
+      }
+      .yearBlock.selected {
+        background: #047857;
+        border-color: #047857;
+        box-shadow: 0 0 0 2px #fff, 0 0 0 3px #047857;
+      }
+
+      /* response percentages */
+      .statHead {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .statHead .detailsTitle {
+        margin-bottom: 0;
+      }
+      .statN {
+        font-weight: 400;
+        color: var(--muted);
+      }
+      .segmented {
+        display: inline-flex;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+        background: #fff;
+      }
+      .segmented button {
+        border: 0;
+        background: transparent;
+        padding: 6px 12px;
+        font: inherit;
+        font-size: 0.8rem;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .segmented button[aria-pressed="true"] {
+        background: #eff6ff;
+        color: #1d4ed8;
+        font-weight: 600;
+      }
+      .barRow {
+        display: grid;
+        grid-template-columns: minmax(0, 34%) minmax(0, 1fr) 52px;
+        gap: 12px;
+        align-items: center;
+        padding: 3px 0;
+      }
+      .barTrack {
+        height: 12px;
+        background: #eef2f7;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .barFill {
+        height: 100%;
+        background: #3b82f6;
+        border-radius: 0 4px 4px 0;
+      }
+      .barRow.missing {
+        color: var(--muted);
+      }
+      .barRow.missing .barFill {
+        background: #cbd5e1;
+      }
+      .barPct {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .statNote {
+        margin-top: 8px;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+      .moreItems {
+        margin-top: 6px;
+      }
+      .summaryStats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+        gap: 8px;
+      }
+      .summaryStats div {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 8px 12px;
+      }
+      .summaryStats span {
+        display: block;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+      .stackLegend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        font-size: 0.8rem;
+        margin-bottom: 10px;
+      }
+      .stackLegend > span {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 6px;
+      }
+      .stackLegend i {
+        flex: none;
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+      }
+      .stackLegend b {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .stackGrid {
+        display: grid;
+        gap: 4px;
+      }
+      .stackCol {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        height: 150px;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+      }
+      .stackCol div {
+        border-radius: 2px;
+        min-height: 0;
+      }
+      .stackCol.active {
+        outline: 2px solid #94a3b8;
+        outline-offset: 2px;
+        border-radius: 2px;
+      }
+      .stackYear {
+        text-align: center;
+        font-size: 0.7rem;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .shortYear {
+        display: none;
+      }
+      .scrollX {
+        overflow-x: auto;
+      }
+      .heatTable {
+        border-collapse: separate;
+        border-spacing: 2px;
+        font-size: 0.7rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .heatTable th {
+        font-weight: 400;
+        color: var(--muted);
+        text-align: center;
+      }
+      .heatTable th[scope="row"] {
+        position: sticky;
+        left: 0;
+        background: #f9fafb;
+        color: var(--fg);
+        text-align: left;
+        font-size: 0.78rem;
+        width: 190px;
+        min-width: 130px;
+        padding-right: 6px;
+      }
+      .heatTable td {
+        text-align: center;
+        padding: 5px 0;
+        min-width: 34px;
+        width: 44px;
+        border-radius: 3px;
+      }
+      .lineChart {
+        display: block;
+        width: 100%;
+        min-width: 560px;
+      }
+      .lineChart text {
+        font-size: 11px;
+        fill: var(--muted);
+      }
+      .lineChart .val {
+        fill: var(--fg);
+        stroke: #f9fafb;
+        stroke-width: 3px;
+        paint-order: stroke;
+      }
+      .lineChart .axisYear {
+        font-size: 10px;
+      }
+
       .moduleMeta {
         margin-top: 12px;
         font-size: 0.8rem;
@@ -563,6 +772,24 @@
           padding: 12px;
           font-size: 0.84rem;
         }
+        .barRow {
+          grid-template-columns: minmax(0, 42%) minmax(0, 1fr) 46px;
+          gap: 8px;
+        }
+        .stackGrid {
+          gap: 2px;
+        }
+        .fullYear {
+          display: none;
+        }
+        .shortYear {
+          display: inline;
+          font-size: 0.56rem;
+        }
+        .heatTable th[scope="row"] {
+          width: 110px;
+          min-width: 110px;
+        }
       }
     </style>
     <script
@@ -599,16 +826,41 @@
       }
 
       /* ---------- Timeline ---------- */
-      function Timeline({ years }) {
-        const setYears = new Set((years || []).map((y) => parseInt(y, 10)));
+      function Timeline({ years, stat, selectedYear, onSelectYear }) {
+        const dataYears = new Set(stat ? stat.y : []);
+        const setYears = new Set([
+          ...(years || []).map((y) => parseInt(y, 10)),
+          ...dataYears,
+        ]);
         return (
           <div className="timelineWrapper">
             <div className="timelineYears">
               {YEAR_AXIS.map((y) => {
                 const active = setYears.has(y);
+                if (dataYears.has(y)) {
+                  const selected = y === selectedYear;
+                  return (
+                    <button
+                      key={y}
+                      type="button"
+                      className={
+                        "yearBlock on" + (selected ? " selected" : "")
+                      }
+                      aria-pressed={selected}
+                      aria-label={y + "년 응답 분포 보기"}
+                      onClick={() => onSelectYear(y)}
+                    >
+                      <span className="yearTooltip">{y}</span>
+                    </button>
+                  );
+                }
                 return (
                   <div key={y} className={"yearBlock" + (active ? " on" : "")}>
-                    {active && <span className="yearTooltip">{y}</span>}
+                    {active && (
+                      <span className="yearTooltip">
+                        {stat ? y + " (자료 없음)" : y}
+                      </span>
+                    )}
                   </div>
                 );
               })}
@@ -622,8 +874,409 @@
         );
       }
 
+      /* ---------- Response percentages ---------- */
+      /* stat: y 연도, n 사례 수, c 응답 항목, p 비율[항목][연도], d 모르겠다/무응답,
+         t 추이 방식, m 평균·중앙값, q 순서 없는 항목, o 항목이 많아 일부만 먼저 표시 */
+      const TOP_N = 10;
+      const ORDERED = ["#12386b", "#1c56a3", "#2f77d0", "#5f9ae0", "#8fb8ea", "#b4cff2", "#d3e3f8"];
+      const ORDERED_PICK = {
+        1: [2],
+        2: [1, 5],
+        3: [1, 3, 5],
+        4: [0, 2, 4, 5],
+        5: [0, 1, 3, 4, 6],
+        6: [0, 1, 2, 3, 4, 6],
+        7: [0, 1, 2, 3, 4, 5, 6],
+      };
+      const NOMINAL = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2"];
+      const MISSING_COLOR = "#cbd5e1";
+      const MISSING_LABEL = "모르겠다/무응답";
+      const pct = (v) => v.toFixed(1) + "%";
+
+      function StatNote() {
+        return (
+          <div className="statNote">
+            가중치를 적용한 비율이며 비해당은 제외했습니다.
+          </div>
+        );
+      }
+
+      function MoreButton({ hidden, expanded, onToggle }) {
+        return (
+          <button type="button" className="toggleMore moreItems" onClick={onToggle}>
+            {expanded ? "상위 " + TOP_N + "개만 보기" : "나머지 " + hidden + "개 보기"}
+          </button>
+        );
+      }
+
+      function Distribution({ stat, yearIdx }) {
+        const [expanded, setExpanded] = React.useState(false);
+
+        if (stat.k === "cont") {
+          const [mean, q1, median, q3] = stat.s[yearIdx];
+          const won = (v) => Math.round(v).toLocaleString() + stat.u;
+          return (
+            <div>
+              <div className="summaryStats">
+                <div><span>중앙값</span>{won(median)}</div>
+                <div><span>평균</span>{won(mean)}</div>
+                <div><span>하위 25%</span>{won(q1)}</div>
+                <div><span>상위 25%</span>{won(q3)}</div>
+              </div>
+              <div className="statNote">
+                가중치를 적용한 값이며 모르겠다/무응답과 비해당은 제외했습니다.
+              </div>
+            </div>
+          );
+        }
+
+        const highest = Math.max(...stat.p.map((row) => Math.max(...row)));
+        const scaleMax = highest > 50 ? 100 : highest > 25 ? 50 : 25;
+        let rows = stat.c.map((label, i) => ({ label, v: stat.p[i][yearIdx] }));
+        if (stat.o) rows = rows.slice().sort((a, b) => b.v - a.v);
+        const shown = stat.o && !expanded ? rows.slice(0, TOP_N) : rows;
+        const missing = stat.d ? stat.d[yearIdx] : 0;
+
+        return (
+          <div>
+            {shown.map((r) => (
+              <div key={r.label} className="barRow">
+                <div>{r.label}</div>
+                <div className="barTrack">
+                  <div
+                    className="barFill"
+                    style={{ width: (r.v / scaleMax) * 100 + "%" }}
+                  />
+                </div>
+                <div className="barPct">{pct(r.v)}</div>
+              </div>
+            ))}
+            {missing > 0 && (
+              <div className="barRow missing">
+                <div>{MISSING_LABEL}</div>
+                <div className="barTrack">
+                  <div
+                    className="barFill"
+                    style={{ width: (missing / scaleMax) * 100 + "%" }}
+                  />
+                </div>
+                <div className="barPct">{pct(missing)}</div>
+              </div>
+            )}
+            {stat.o && (
+              <MoreButton
+                hidden={rows.length - TOP_N}
+                expanded={expanded}
+                onToggle={() => setExpanded((e) => !e)}
+              />
+            )}
+            <StatNote />
+          </div>
+        );
+      }
+
+      function StackTrend({ stat }) {
+        const [active, setActive] = React.useState(stat.y.length - 1);
+        const colors = stat.q
+          ? NOMINAL
+          : ORDERED_PICK[stat.c.length].map((i) => ORDERED[i]);
+        const series = stat.c.map((label, i) => ({
+          label,
+          color: colors[i],
+          v: stat.p[i],
+        }));
+        if (stat.d)
+          series.push({ label: MISSING_LABEL, color: MISSING_COLOR, v: stat.d });
+        const first = stat.y[0];
+        const slots = stat.y[stat.y.length - 1] - first + 1;
+
+        return (
+          <div>
+            <div className="stackLegend" aria-live="polite">
+              <b>{stat.y[active]}년</b>
+              {series.map((s) => (
+                <span key={s.label}>
+                  <i style={{ background: s.color }} />
+                  <span>
+                    {s.label} <b>{pct(s.v[active])}</b>
+                  </span>
+                </span>
+              ))}
+            </div>
+            <div
+              className="stackGrid"
+              style={{
+                gridTemplateColumns: "repeat(" + slots + ", minmax(0, 56px))",
+              }}
+            >
+              {stat.y.map((y, i) => (
+                <button
+                  key={y}
+                  type="button"
+                  className={"stackCol" + (i === active ? " active" : "")}
+                  style={{ gridColumn: y - first + 1, gridRow: 1 }}
+                  aria-label={
+                    y +
+                    "년: " +
+                    series.map((s) => s.label + " " + pct(s.v[i])).join(", ")
+                  }
+                  onMouseEnter={() => setActive(i)}
+                  onFocus={() => setActive(i)}
+                  onClick={() => setActive(i)}
+                >
+                  {series
+                    .filter((s) => s.v[i] > 0)
+                    .map((s) => (
+                      <div
+                        key={s.label}
+                        style={{
+                          flex: s.v[i] + " 0 0",
+                          width: "100%",
+                          background: s.color,
+                        }}
+                      />
+                    ))}
+                </button>
+              ))}
+              {stat.y.map((y) => (
+                <div
+                  key={"label" + y}
+                  className="stackYear"
+                  style={{ gridColumn: y - first + 1, gridRow: 2 }}
+                >
+                  <span className="fullYear">{y}</span>
+                  <span className="shortYear">{String(y).slice(2)}</span>
+                </div>
+              ))}
+            </div>
+            <StatNote />
+          </div>
+        );
+      }
+
+      function HeatTrend({ stat }) {
+        const [expanded, setExpanded] = React.useState(false);
+        const last = stat.y.length - 1;
+        let rows = stat.c.map((label, i) => ({ label, v: stat.p[i] }));
+        if (stat.o) rows = rows.slice().sort((a, b) => b.v[last] - a.v[last]);
+        const shown = stat.o && !expanded ? rows.slice(0, TOP_N) : rows;
+        const highest = Math.max(...stat.p.map((row) => Math.max(...row)));
+
+        return (
+          <div>
+            <div className="scrollX">
+              <table className="heatTable">
+                <thead>
+                  <tr>
+                    <th scope="row">
+                      <span className="statN">단위: %</span>
+                    </th>
+                    {stat.y.map((y) => (
+                      <th key={y} scope="col">
+                        {y}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((r) => (
+                    <tr key={r.label}>
+                      <th scope="row">{r.label}</th>
+                      {r.v.map((v, i) => (
+                        <td
+                          key={i}
+                          style={{
+                            background:
+                              "rgba(59, 130, 246, " +
+                              (0.04 + (v / highest) * 0.5).toFixed(2) +
+                              ")",
+                          }}
+                        >
+                          {v.toFixed(1)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                  {stat.d && (
+                    <tr>
+                      <th scope="row" style={{ color: "var(--muted)" }}>
+                        {MISSING_LABEL}
+                      </th>
+                      {stat.d.map((v, i) => (
+                        <td key={i} style={{ color: "var(--muted)" }}>
+                          {v.toFixed(1)}
+                        </td>
+                      ))}
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            {stat.o && (
+              <MoreButton
+                hidden={rows.length - TOP_N}
+                expanded={expanded}
+                onToggle={() => setExpanded((e) => !e)}
+              />
+            )}
+            <StatNote />
+          </div>
+        );
+      }
+
+      function LineTrend({ stat }) {
+        const byCategory = stat.t === "medcat";
+        const W = 800;
+        const H = 210;
+        const left = byCategory ? 112 : 44;
+        const right = 24;
+        const top = 24;
+        const bottom = 30;
+        const lo = Math.min(...stat.m);
+        const hi = Math.max(...stat.m);
+        let y0, y1, ticks;
+
+        if (byCategory) {
+          y0 = Math.max(0, lo - 1);
+          y1 = Math.min(stat.c.length - 1, hi + 1);
+          ticks = [];
+          for (let k = y0; k <= y1; k++) ticks.push(k);
+        } else {
+          if (stat.k === "scale") [y0, y1] = stat.r;
+          else {
+            const zero = lo < hi * 0.7 || hi < 20;
+            const pad = Math.max((hi - lo) * 0.3, hi * 0.02, 0.5);
+            y0 = zero ? 0 : lo - pad;
+            y1 = hi + (zero ? hi * 0.2 : pad);
+          }
+          const raw = (y1 - y0) / 4;
+          const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+          const step = [1, 2, 5, 10].map((s) => s * mag).find((s) => s >= raw);
+          ticks = [];
+          for (let k = Math.ceil(y0 / step); k * step <= y1 + 1e-9; k++)
+            ticks.push(Number((k * step).toFixed(6)));
+          if (stat.k === "scale")
+            ticks = [...new Set([y0, ...ticks.filter((k) => k - y0 > 1), y1])];
+        }
+        const first = stat.y[0];
+        const span = stat.y[stat.y.length - 1] - first || 1;
+        const x = (y) => left + 14 + ((y - first) / span) * (W - left - right - 28);
+        const yy = (v) => H - bottom - ((v - y0) / (y1 - y0 || 1)) * (H - top - bottom);
+        const digits = stat.t === "mean" ? 2 : 1;
+        const fmt = (v) =>
+          Number.isInteger(v) && stat.t !== "mean"
+            ? stat.u === "년" && v > 1900
+              ? String(v)
+              : v.toLocaleString()
+            : v.toFixed(digits);
+        const name = stat.t === "mean" ? "평균" : "중앙값";
+        const showUnit = stat.u && stat.k !== "scale" ? " (단위: " + stat.u + ")" : "";
+        const text = (v) => (byCategory ? stat.c[v] : fmt(v));
+
+        return (
+          <div>
+            <div className="statNote" style={{ margin: "0 0 4px" }}>
+              {byCategory ? "중앙값이 속한 구간" : name + showUnit}
+              {stat.k === "scale" &&
+                " · " + stat.c[0] + " ~ " + stat.c[stat.c.length - 1]}
+            </div>
+            <div className="scrollX">
+              <svg
+                className="lineChart"
+                viewBox={"0 0 " + W + " " + H}
+                role="img"
+                aria-label={
+                  "연도별 " +
+                  name +
+                  ": " +
+                  stat.y.map((y, i) => y + "년 " + text(stat.m[i])).join(", ")
+                }
+              >
+                {ticks.map((k) => (
+                  <g key={k}>
+                    <line x1={left} x2={W - right} y1={yy(k)} y2={yy(k)} stroke="#e2e8f0" />
+                    <text x={left - 8} y={yy(k) + 4} textAnchor="end">
+                      {byCategory
+                        ? stat.c[k]
+                        : stat.u === "년" && k > 1900
+                        ? k
+                        : k.toLocaleString()}
+                    </text>
+                  </g>
+                ))}
+                <polyline
+                  points={stat.y.map((y, i) => x(y) + "," + yy(stat.m[i])).join(" ")}
+                  fill="none"
+                  stroke="#2563eb"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                />
+                {stat.y.map((y, i) => (
+                  <g key={y}>
+                    <circle cx={x(y)} cy={yy(stat.m[i])} r="4" fill="#2563eb" stroke="#f9fafb" strokeWidth="2" />
+                    {!byCategory && (
+                      <text className="val" x={x(y)} y={yy(stat.m[i]) - 10} textAnchor="middle">
+                        {fmt(stat.m[i])}
+                      </text>
+                    )}
+                    <text className="axisYear" x={x(y)} y={H - 8} textAnchor="middle">
+                      {y}
+                    </text>
+                  </g>
+                ))}
+              </svg>
+            </div>
+            <div className="statNote">
+              가중치를 적용한 값이며 모르겠다/무응답과 비해당은 제외했습니다.
+            </div>
+          </div>
+        );
+      }
+
+      function StatPanel({ stat, year, mode, onMode }) {
+        const yearIdx = stat.y.indexOf(year);
+        const trend = mode === "trend" && stat.t;
+        const Trend =
+          stat.t === "stack" ? StackTrend : stat.t === "heat" ? HeatTrend : LineTrend;
+        return (
+          <div>
+            <div className="statHead">
+              <div className="detailsTitle">
+                {trend ? "연도별 추이 " : "응답 분포 "}
+                <span className="statN">
+                  {trend
+                    ? "(" + stat.y[0] + "-" + stat.y[stat.y.length - 1] + "년)"
+                    : "(" + year + "년, " + stat.n[yearIdx].toLocaleString() + "명)"}
+                </span>
+              </div>
+              {stat.t && (
+                <div className="segmented" role="group" aria-label="보기 방식">
+                  <button type="button" aria-pressed={!trend} onClick={() => onMode("dist")}>
+                    응답 분포
+                  </button>
+                  <button type="button" aria-pressed={!!trend} onClick={() => onMode("trend")}>
+                    연도별 추이
+                  </button>
+                </div>
+              )}
+            </div>
+            {trend ? <Trend stat={stat} /> : <Distribution stat={stat} yearIdx={yearIdx} />}
+          </div>
+        );
+      }
+
       /* ---------- Details (expanded row) ---------- */
-      function Details({ question, items, modules, submodules, keywords }) {
+      function Details({
+        question,
+        items,
+        modules,
+        submodules,
+        keywords,
+        stat,
+        year,
+        mode,
+        onMode,
+      }) {
         // 키워드 문자열이 있으면 콤마로 잘라서 배열로 만듦
         const keywordList = keywords
           ? keywords
@@ -642,12 +1295,18 @@
             </div>
 
             <div className="detailsSection" style={{ marginTop: "12px" }}>
-              <div className="detailsTitle">응답 항목</div>
-              <ul className="itemsList">
-                {(items || []).map((opt, i) => (
-                  <li key={i}>{opt}</li>
-                ))}
-              </ul>
+              {stat ? (
+                <StatPanel stat={stat} year={year} mode={mode} onMode={onMode} />
+              ) : (
+                <React.Fragment>
+                  <div className="detailsTitle">응답 항목</div>
+                  <ul className="itemsList">
+                    {(items || []).map((opt, i) => (
+                      <li key={i}>{opt}</li>
+                    ))}
+                  </ul>
+                </React.Fragment>
+              )}
             </div>
 
             {/* 키워드 섹션 추가됨 */}
@@ -695,14 +1354,29 @@
       }
 
       /* ---------- Single result row ---------- */
-      function ResultRow({ row }) {
+      function ResultRow({ row, stat }) {
         const [open, setOpen] = React.useState(false);
+        const [pickedYear, setPickedYear] = React.useState(null);
+        const [mode, setMode] = React.useState("dist"); // "dist" | "trend"
+        const year = stat ? pickedYear || stat.y[stat.y.length - 1] : null;
+
+        function selectYear(y) {
+          setPickedYear(y);
+          setMode("dist");
+          setOpen(true);
+        }
+
         return (
           <div className="resultBlock">
             <div className="summaryRow">
               <div className="varName">{row.variable || ""}</div>
               <div className="labelCell">{row.label || ""}</div>
-              <Timeline years={row.years} />
+              <Timeline
+                years={row.years}
+                stat={stat}
+                selectedYear={open && mode === "dist" ? year : null}
+                onSelectYear={selectYear}
+              />
             </div>
             <button
               type="button"
@@ -718,6 +1392,10 @@
                 modules={row.modules}
                 submodules={row.submodules}
                 keywords={row.keywords}
+                stat={stat}
+                year={year}
+                mode={mode}
+                onMode={setMode}
               />
             )}
           </div>
@@ -992,6 +1670,7 @@
       /* ---------- App ---------- */
       function App() {
         const [data, setData] = React.useState([]);
+        const [stats, setStats] = React.useState({}); // 변수별·연도별 응답 비율
 
         const [search, setSearch] = React.useState("");
         const [pageSize, setPageSize] = React.useState(10);
@@ -1014,6 +1693,10 @@
               console.error(err);
               setData([]);
             });
+          fetch("data/kgss_percentages.json")
+            .then((res) => res.json())
+            .then((json) => setStats(json || {}))
+            .catch((err) => console.error(err));
         }, []);
 
         // filtering pipeline
@@ -1163,8 +1846,12 @@
             </div>
 
             <div className="results">
-              {pageItems.map((row, i) => (
-                <ResultRow key={startIdx + i} row={row} />
+              {pageItems.map((row) => (
+                <ResultRow
+                  key={row.index}
+                  row={row}
+                  stat={stats[row.variable]}
+                />
               ))}
             </div>
 
