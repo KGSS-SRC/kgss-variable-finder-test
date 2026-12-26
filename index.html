@@ -354,6 +354,21 @@
       .moreItems {
         margin-top: 6px;
       }
+      .contLine {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        margin-bottom: 10px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--border);
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      .contLine b {
+        font-weight: 600;
+        color: var(--fg);
+        font-variant-numeric: tabular-nums;
+      }
       .summaryStats {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
@@ -963,7 +978,8 @@
       /* 항목은 코드북 기준, 비율은 비해당을 제외한 응답자가 분모
          stat: y 연도, n 사례 수, c 응답 항목, p 비율[항목][연도],
          d 모르겠다/무응답 비율, dl 코드북의 모르겠다/무응답 표기가 다를 때의 이름,
-         t 추이 방식, m 평균·중앙값, q 순서 없는 항목, o 항목이 많아 일부만 먼저 표시 */
+         t 추이 방식, m 평균·중앙값, q 순서 없는 항목, o 항목이 많아 일부만 먼저 표시,
+         s 연속형 변수의 [평균, 하위 25%, 중앙값, 상위 25%][연도], hm 시간과 분을 합친 변수 */
       const TOP_N = 10;
       const ORDERED = ["#12386b", "#1c56a3", "#2f77d0", "#5f9ae0", "#8fb8ea", "#b4cff2", "#d3e3f8"];
       const ORDERED_PICK = {
@@ -979,6 +995,17 @@
       const MISSING_COLOR = "#cbd5e1";
       const missingLabel = (stat) => stat.dl || "모르겠다/선택할 수 없음/무응답";
       const pct = (v) => v.toFixed(1) + "%";
+      /* 단위를 붙인 숫자: 37.5시간, 2시간 30분, 1991년, 3,000만원 */
+      const withUnit = (stat, v) => {
+        if (stat.hm) {
+          const total = Math.round(v * 60);
+          const h = Math.floor(total / 60);
+          const m = total % 60;
+          return [h && h + "시간", (m || !h) && m + "분"].filter(Boolean).join(" ");
+        }
+        if (stat.u === "년" && v > 1900) return Math.round(v) + "년";
+        return Number(v.toFixed(1)).toLocaleString() + (stat.u || "");
+      };
 
       function MoreButton({ hidden, expanded, onToggle }) {
         return (
@@ -1021,8 +1048,19 @@
         if (stat.o) rows = rows.slice().sort((a, b) => b.v - a.v);
         const shown = stat.o && !expanded ? rows.slice(0, TOP_N) : rows;
 
+        const [mean, , median] = stat.s && !empty ? stat.s[yearIdx] : [];
+
         return (
           <div>
+            {median !== undefined && (
+              <div className="contLine">
+                <span>연속형</span>
+                {mean !== null && (
+                  <span>평균 <b>{withUnit(stat, mean)}</b></span>
+                )}
+                <span>중앙값 <b>{withUnit(stat, median)}</b></span>
+              </div>
+            )}
             {shown.map((r) => (
               <div key={r.label} className="barRow">
                 <div>{r.label}</div>
@@ -1414,7 +1452,11 @@
         const full = (v) =>
           byCategory
             ? stat.c[v]
-            : name + " " + fmt(v) + (stat.u && stat.k !== "scale" ? stat.u : "");
+            : name +
+              " " +
+              (stat.hm
+                ? withUnit(stat, v)
+                : fmt(v) + (stat.u && stat.k !== "scale" ? stat.u : ""));
         // 양옆보다 낮은 점은 선과 겹치지 않도록 숫자를 아래에 표시
         const isDip = (n) =>
           n > 0 &&
