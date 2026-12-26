@@ -369,22 +369,6 @@
         color: var(--fg);
         font-variant-numeric: tabular-nums;
       }
-      .summaryStats {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-        gap: 8px;
-      }
-      .summaryStats div {
-        background: #fff;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        padding: 8px 12px;
-      }
-      .summaryStats span {
-        display: block;
-        font-size: 0.75rem;
-        color: var(--muted);
-      }
       .stackLegend {
         display: flex;
         flex-wrap: wrap;
@@ -979,7 +963,7 @@
          stat: y 연도, n 사례 수, c 응답 항목, p 비율[항목][연도],
          d 모르겠다/무응답 비율, dl 코드북의 모르겠다/무응답 표기가 다를 때의 이름,
          t 추이 방식, m 평균·중앙값, q 순서 없는 항목, o 항목이 많아 일부만 먼저 표시,
-         s 연속형 변수의 [평균, 하위 25%, 중앙값, 상위 25%][연도], hm 시간과 분을 합친 변수,
+         s 연속형 변수의 [평균, 중앙값][연도], hm 시간과 분을 합친 변수,
          w 히스토그램 구간의 폭 (마지막 구간은 그 이상을 모두 포함) */
       const TOP_N = 10;
       const ORDERED = ["#12386b", "#1c56a3", "#2f77d0", "#5f9ae0", "#8fb8ea", "#b4cff2", "#d3e3f8"];
@@ -1005,7 +989,8 @@
           return [h && h + "시간", (m || !h) && m + "분"].filter(Boolean).join(" ");
         }
         if (stat.u === "년" && v > 1900) return Math.round(v) + "년";
-        return Number(v.toFixed(1)).toLocaleString() + (stat.u || "");
+        const digits = stat.u === "만원" ? 0 : 1;
+        return Number(v.toFixed(digits)).toLocaleString() + (stat.u || "");
       };
 
       function MoreButton({ hidden, expanded, onToggle }) {
@@ -1116,28 +1101,6 @@
         const [expanded, setExpanded] = React.useState(false);
         const empty = yearIdx < 0; // 그 해에 응답한 사람이 없음
 
-        if (stat.k === "cont") {
-          const [mean, q1, median, q3] = empty ? [] : stat.s[yearIdx];
-          const won = (v) =>
-            empty ? "-" : Math.round(v).toLocaleString() + stat.u;
-          return (
-            <div>
-              <div className="summaryStats">
-                <div><span>중앙값</span>{won(median)}</div>
-                <div><span>평균</span>{won(mean)}</div>
-                <div><span>하위 25%</span>{won(q1)}</div>
-                <div><span>상위 25%</span>{won(q3)}</div>
-              </div>
-              {!empty && <Histogram stat={stat} yearIdx={yearIdx} />}
-              {!empty && stat.d[yearIdx] > 0 && (
-                <div className="statNote">
-                  {missingLabel(stat)} {pct(stat.d[yearIdx])}
-                </div>
-              )}
-            </div>
-          );
-        }
-
         const missing = stat.d && !empty ? stat.d[yearIdx] : 0;
         const highest = Math.max(
           ...stat.p.map((row) => Math.max(...row)),
@@ -1151,19 +1114,34 @@
         if (stat.o) rows = rows.slice().sort((a, b) => b.v - a.v);
         const shown = stat.o && !expanded ? rows.slice(0, TOP_N) : rows;
 
-        const [mean, , median] = stat.s && !empty ? stat.s[yearIdx] : [];
+        const [mean, median] = stat.s && !empty ? stat.s[yearIdx] : [];
+        const summary = median !== undefined && (
+          <div className="contLine">
+            <span>연속형</span>
+            {mean !== null && (
+              <span>평균 <b>{withUnit(stat, mean)}</b></span>
+            )}
+            <span>중앙값 <b>{withUnit(stat, median)}</b></span>
+          </div>
+        );
+
+        if (stat.w && !empty) {
+          return (
+            <div>
+              {summary}
+              <Histogram stat={stat} yearIdx={yearIdx} />
+              {missing > 0 && (
+                <div className="statNote">
+                  {missingLabel(stat)} {pct(missing)}
+                </div>
+              )}
+            </div>
+          );
+        }
 
         return (
           <div>
-            {median !== undefined && (
-              <div className="contLine">
-                <span>연속형</span>
-                {mean !== null && (
-                  <span>평균 <b>{withUnit(stat, mean)}</b></span>
-                )}
-                <span>중앙값 <b>{withUnit(stat, median)}</b></span>
-              </div>
-            )}
+            {summary}
             {shown.map((r) => (
               <div key={r.label} className="barRow">
                 <div>{r.label}</div>
