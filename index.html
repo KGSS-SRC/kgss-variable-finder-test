@@ -1469,7 +1469,6 @@
 
       /* 연도별 평균: 세로축은 응답 항목, 점은 항목의 평균 위치 */
       function MeanTrend({ stat, slots }) {
-        const hatch = "hatch" + React.useId().replace(/:/g, "");
         const [boxRef, W] = useBoxWidth();
         const [tip, setTip] = React.useState(null);
         const narrow = W < 560;
@@ -1559,18 +1558,6 @@
                   "연도별 평균: " + points.map((p) => p.y + "년 " + full(p)).join(", ")
                 }
               >
-                <defs>
-                  <pattern
-                    id={hatch}
-                    width="6"
-                    height="6"
-                    patternUnits="userSpaceOnUse"
-                    patternTransform="rotate(45)"
-                  >
-                    <rect width="6" height="6" fill="#f6f8fa" />
-                    <rect width="1" height="6" fill="#edf0f4" />
-                  </pattern>
-                </defs>
                 {labels.map((lines, k) => (
                   <g key={k}>
                     <line x1={left} x2={W - right} y1={yy(k)} y2={yy(k)} stroke="#e2e8f0" />
@@ -1589,34 +1576,16 @@
                   </g>
                 ))}
                 {slots.map(({ y, i }, k) => (
-                  <g key={y}>
-                    {(i === null || i < 0) && (
-                      <rect
-                        x={x(k) - slotW / 2 + 1.5}
-                        y={top - 12}
-                        width={slotW - 3}
-                        height={H - top - bottom + 12}
-                        rx="3"
-                        fill={i === null ? "url(#" + hatch + ")" : "#f9fafb"}
-                        stroke={i === null ? "#eef1f5" : "#94a3b8"}
-                        strokeDasharray={i === null ? undefined : "3 3"}
-                      />
-                    )}
-                    {i !== null && i < 0 && (
-                      <text x={x(k)} y={(H - bottom + top) / 2} textAnchor="middle">
-                        0명
-                      </text>
-                    )}
-                    <text
-                      className={"axisYear" + (i === null ? "" : " on")}
-                      x={x(k)}
-                      y={H - 8}
-                      textAnchor="middle"
-                    >
-                      {(slots.length - 1 - k) % yearStep === 0 &&
-                        (narrow ? String(y).slice(2) : y)}
-                    </text>
-                  </g>
+                  <text
+                    key={y}
+                    className={"axisYear" + (i === null ? "" : " on")}
+                    x={x(k)}
+                    y={H - 8}
+                    textAnchor="middle"
+                  >
+                    {(slots.length - 1 - k) % yearStep === 0 &&
+                      (narrow ? String(y).slice(2) : y)}
+                  </text>
                 ))}
                 {points.slice(1).map((p, n) => (
                   // 조사하지 않은 해를 건너뛰는 구간은 점선으로 연결
