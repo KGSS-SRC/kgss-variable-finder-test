@@ -979,7 +979,8 @@
          stat: y 연도, n 사례 수, c 응답 항목, p 비율[항목][연도],
          d 모르겠다/무응답 비율, dl 코드북의 모르겠다/무응답 표기가 다를 때의 이름,
          t 추이 방식, m 평균·중앙값, q 순서 없는 항목, o 항목이 많아 일부만 먼저 표시,
-         s 연속형 변수의 [평균, 하위 25%, 중앙값, 상위 25%][연도], hm 시간과 분을 합친 변수 */
+         s 연속형 변수의 [평균, 하위 25%, 중앙값, 상위 25%][연도], hm 시간과 분을 합친 변수,
+         w 히스토그램 구간의 폭 (마지막 구간은 그 이상을 모두 포함) */
       const TOP_N = 10;
       const ORDERED = ["#12386b", "#1c56a3", "#2f77d0", "#5f9ae0", "#8fb8ea", "#b4cff2", "#d3e3f8"];
       const ORDERED_PICK = {
@@ -1015,6 +1016,102 @@
         );
       }
 
+      /* 그래프를 넣을 상자의 실제 폭(px) */
+      function useBoxWidth() {
+        const boxRef = React.useRef(null);
+        const [W, setW] = React.useState(800);
+        React.useLayoutEffect(() => {
+          const measure = () => setW(Math.max(boxRef.current.clientWidth, 240));
+          measure();
+          const observer = new ResizeObserver(measure);
+          observer.observe(boxRef.current);
+          return () => observer.disconnect();
+        }, []);
+        return [boxRef, W];
+      }
+
+      /* 미리 계산한 구간별 비율을 그리는 히스토그램. 세로축은 모든 연도에 같게 적용 */
+      function Histogram({ stat, yearIdx }) {
+        const [boxRef, W] = useBoxWidth();
+        const [tip, setTip] = React.useState(null);
+        const H = 190;
+        const top = 20;
+        const bottom = 24;
+        const bins = stat.c.length;
+        const gap = 8; // 마지막 구간("이상")을 떼어 놓는 간격
+        const binW = (W - gap) / bins;
+        const highest = Math.max(...stat.p.map((row) => Math.max(...row)));
+        const x = (i) => i * binW + (i === bins - 1 ? gap : 0);
+        const h = (v) => (v / highest) * (H - top - bottom);
+        const showValues = binW >= 28;
+        const last = (bins - 1) * stat.w;
+        const every = [1, 2, 5, 10].find((k) => k * binW >= 44) || 10;
+        const shares = stat.p.map((row) => row[yearIdx]);
+        return (
+          <div className="stackBox" ref={boxRef} onMouseLeave={() => setTip(null)}>
+            {tip !== null && (
+              <div
+                className="stackTip"
+                style={{
+                  left: x(tip) + binW / 2,
+                  bottom: bottom + h(shares[tip]) + (showValues ? 20 : 6),
+                  transform: "translateX(-" + ((x(tip) + binW / 2) / W) * 100 + "%)",
+                }}
+              >
+                {stat.c[tip]} <b>{pct(shares[tip])}</b>
+              </div>
+            )}
+            <svg
+              className="lineChart"
+              viewBox={"0 0 " + W + " " + H}
+              role="img"
+              aria-label={
+                "히스토그램: " + stat.c.map((c, i) => c + " " + pct(shares[i])).join(", ")
+              }
+            >
+              {shares.map((v, i) => (
+                <g key={i}>
+                  <rect
+                    x={x(i) + 0.5}
+                    y={H - bottom - h(v)}
+                    width={binW - 1}
+                    height={h(v)}
+                    fill={tip === i ? "#1d4ed8" : "#3b82f6"}
+                  />
+                  {showValues && v > 0 && (
+                    <text x={x(i) + binW / 2} y={H - bottom - h(v) - 5} textAnchor="middle">
+                      {v.toFixed(1)}
+                    </text>
+                  )}
+                  <rect
+                    data-bin={i}
+                    x={x(i)}
+                    y={0}
+                    width={binW}
+                    height={H - bottom}
+                    fill="transparent"
+                    onMouseEnter={() => setTip(i)}
+                    onClick={() => setTip(i)}
+                  />
+                </g>
+              ))}
+              <line x1={0} x2={x(bins - 2) + binW} y1={H - bottom} y2={H - bottom} stroke="#cbd5e1" />
+              <line x1={x(bins - 1)} x2={W} y1={H - bottom} y2={H - bottom} stroke="#cbd5e1" />
+              {stat.c.slice(0, -1).map((_, i) =>
+                i % every === 0 && (bins - 1 - i) * binW > 60 ? (
+                  <text key={i} x={x(i)} y={H - 8} textAnchor={i ? "middle" : "start"}>
+                    {(i * stat.w).toLocaleString()}
+                  </text>
+                ) : null
+              )}
+              <text x={W} y={H - 8} textAnchor="end">
+                {last.toLocaleString() + stat.u + " 이상"}
+              </text>
+            </svg>
+          </div>
+        );
+      }
+
       function Distribution({ stat, yearIdx }) {
         const [expanded, setExpanded] = React.useState(false);
         const empty = yearIdx < 0; // 그 해에 응답한 사람이 없음
@@ -1031,6 +1128,12 @@
                 <div><span>하위 25%</span>{won(q1)}</div>
                 <div><span>상위 25%</span>{won(q3)}</div>
               </div>
+              {!empty && <Histogram stat={stat} yearIdx={yearIdx} />}
+              {!empty && stat.d[yearIdx] > 0 && (
+                <div className="statNote">
+                  {missingLabel(stat)} {pct(stat.d[yearIdx])}
+                </div>
+              )}
             </div>
           );
         }
@@ -1366,16 +1469,8 @@
       function LineTrend({ stat, slots }) {
         const hatch = "hatch" + React.useId().replace(/:/g, "");
         const byCategory = stat.t === "medcat";
-        const boxRef = React.useRef(null);
-        const [W, setW] = React.useState(800); // 그래프의 실제 폭(px)
+        const [boxRef, W] = useBoxWidth();
         const [tip, setTip] = React.useState(null);
-        React.useLayoutEffect(() => {
-          const measure = () => setW(Math.max(boxRef.current.clientWidth, 240));
-          measure();
-          const observer = new ResizeObserver(measure);
-          observer.observe(boxRef.current);
-          return () => observer.disconnect();
-        }, []);
         const narrow = W < 560;
         const H = 210;
         const right = narrow ? 10 : 24;
