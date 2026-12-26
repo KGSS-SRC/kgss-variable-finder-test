@@ -986,7 +986,7 @@
       const MISSING_COLOR = "#cbd5e1";
       const missingLabel = (stat) => stat.dl || "모르겠다/선택할 수 없음/무응답";
       const pct = (v) => v.toFixed(1) + "%";
-      /* 단위를 붙인 숫자: 37.5시간, 2시간 30분, 1991년, 3,000만원 */
+      /* 단위를 붙인 숫자: 37.5시간, 2시간 30분, 1991년, 3,000만원, 30.4억원 */
       const withUnit = (stat, v) => {
         if (stat.hm) {
           const total = Math.round(v * 60);
@@ -995,6 +995,8 @@
           return [h && h + "시간", (m || !h) && m + "분"].filter(Boolean).join(" ");
         }
         if (stat.u === "년" && v > 1900) return Math.round(v) + "년";
+        if (stat.u === "만원" && v >= 10000)
+          return Number((v / 10000).toFixed(1)).toLocaleString() + "억원";
         const digits = stat.u === "만원" ? 0 : 1;
         return Number(v.toFixed(digits)).toLocaleString() + (stat.u || "");
       };
@@ -1124,9 +1126,7 @@
         const summary = median !== undefined && (
           <div className="contLine">
             <span>연속형</span>
-            {mean !== null && (
-              <span>평균 <b>{withUnit(stat, mean)}</b></span>
-            )}
+            <span>평균 <b>{withUnit(stat, mean)}</b></span>
             <span>중앙값 <b>{withUnit(stat, median)}</b></span>
           </div>
         );
@@ -1524,6 +1524,7 @@
           .map(({ y, i }, k) => ({ y, i, k }))
           .filter((s) => s.i !== null && s.i >= 0)
           .map((s) => ({ ...s, m: stat.m[s.i], v: stat.v && stat.v[s.i] }));
+        // 말풍선의 숫자. 척도와 변수값의 평균에는 단위를 붙이지 않음
         const unit = stat.v && stat.k !== "scale" && stat.u ? stat.u : "";
         // 변수값의 평균. 변수값은 항목마다 같은 간격으로 커짐
         const codeMean = (m) =>
@@ -1531,6 +1532,8 @@
         const full = (p) =>
           stat.v
             ? number(p.v) + unit
+            : stat.s
+            ? withUnit(stat, stat.s[p.i][0])
             : codes
             ? number(codeMean(p.m))
             : place(p.m);
