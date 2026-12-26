@@ -1515,11 +1515,6 @@
         const yy = (v) => top + (stat.up ? last - v : v) * rowH;
 
         const number = (v) => v.toFixed(2);
-        const place = (v) => {
-          const near = Math.round(v);
-          if (Math.abs(v - near) <= 0.25) return items[near];
-          return items[Math.floor(v)] + " ~ " + items[Math.ceil(v)] + " 사이";
-        };
         const points = slots
           .map(({ y, i }, k) => ({ y, i, k }))
           .filter((s) => s.i !== null && s.i >= 0)
@@ -1534,9 +1529,7 @@
             ? number(p.v) + unit
             : stat.s
             ? withUnit(stat, stat.s[p.i][0])
-            : codes
-            ? number(codeMean(p.m))
-            : place(p.m);
+            : number(codeMean(p.m));
         // 숫자가 겹치지 않도록, 최근 연도부터 간격이 충분한 점에만 숫자를 표시
         const labelled = new Set();
         let edge = Infinity;
