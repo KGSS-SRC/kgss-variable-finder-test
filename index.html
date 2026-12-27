@@ -154,6 +154,45 @@
         color: var(--fg);
         word-break: break-all;
       }
+      .copyName {
+        position: relative;
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .copyTip {
+        position: absolute;
+        left: 0;
+        bottom: calc(100% + 5px);
+        z-index: 3;
+        padding: 3px 7px;
+        border-radius: 6px;
+        background: #0f172a;
+        color: #fff;
+        font-size: 0.72rem;
+        font-weight: 400;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .caseButton {
+        margin-left: 8px;
+        padding: 2px 8px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: var(--card);
+        font: inherit;
+        font-size: 0.75rem;
+        font-weight: 400;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .caseButton:hover {
+        color: var(--fg);
+      }
       .labelCell {
         font-size: 0.9rem;
         color: var(--fg);
@@ -768,12 +807,18 @@
           min-width: 0;
         }
         .headerLine {
-          display: block;
+          display: flex;
+          flex-direction: row-reverse;
+          justify-content: space-between;
           margin-top: 12px;
           padding: 0 2px;
         }
-        .headerLine .headerLabel {
+        .headerLine .headerLabel strong {
           display: none;
+        }
+        .caseButton {
+          margin-left: 0;
+          padding: 5px 10px;
         }
         .count {
           text-align: left;
@@ -1808,8 +1853,58 @@
         );
       }
 
+      async function copyText(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (err) {
+          // 클립보드 API를 쓸 수 없는 환경
+          const area = document.createElement("textarea");
+          area.value = text;
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.appendChild(area);
+          area.select();
+          const done = document.execCommand("copy");
+          area.remove();
+          return done;
+        }
+      }
+
+      /* 클릭하면 화면에 보이는 그대로 복사되는 변수명 */
+      function VarName({ name }) {
+        const [tip, setTip] = React.useState("");
+        const timer = React.useRef(null);
+        React.useEffect(() => () => clearTimeout(timer.current), []);
+
+        async function copy() {
+          setTip((await copyText(name)) ? "복사됨" : "복사하지 못했습니다");
+          clearTimeout(timer.current);
+          timer.current = setTimeout(() => setTip(""), 1000);
+        }
+
+        return (
+          <div className="varName">
+            <button
+              type="button"
+              className="copyName"
+              onClick={copy}
+              onMouseEnter={() => setTip("클릭하여 복사")}
+              onMouseLeave={() => setTip("")}
+            >
+              {name}
+              {tip && (
+                <span className="copyTip" role="status">
+                  {tip}
+                </span>
+              )}
+            </button>
+          </div>
+        );
+      }
+
       /* ---------- Single result row ---------- */
-      function ResultRow({ row, stat }) {
+      function ResultRow({ row, stat, lowercase }) {
         const [open, setOpen] = React.useState(false);
         const [pickedYear, setPickedYear] = React.useState(null);
         const [mode, setMode] = React.useState("dist"); // "dist" | "share" | "mean"
@@ -1826,7 +1921,9 @@
         return (
           <div className="resultBlock">
             <div className="summaryRow">
-              <div className="varName">{row.variable || ""}</div>
+              <VarName
+                name={lowercase ? row.variable.toLowerCase() : row.variable}
+              />
               <div className="labelCell">{row.label || ""}</div>
               <Timeline
                 years={row.years}
@@ -2131,6 +2228,20 @@
         const [stats, setStats] = React.useState({}); // 변수별·연도별 응답 비율
 
         const [search, setSearch] = React.useState("");
+        const [lowercase, setLowercase] = React.useState(() => {
+          try {
+            return localStorage.getItem("lowercase") === "1";
+          } catch (err) {
+            return false;
+          }
+        });
+        React.useEffect(() => {
+          try {
+            localStorage.setItem("lowercase", lowercase ? "1" : "0");
+          } catch (err) {
+            // 저장할 수 없는 환경에서는 이번 접속에만 적용한다
+          }
+        }, [lowercase]);
         const [pageSize, setPageSize] = React.useState(10);
         const [page, setPage] = React.useState(1);
 
@@ -2296,6 +2407,13 @@
             <div className="headerLine">
               <div className="headerLabel">
                 <strong>변수명</strong>
+                <button
+                  type="button"
+                  className="caseButton"
+                  onClick={() => setLowercase((v) => !v)}
+                >
+                  {lowercase ? "대문자로 보기" : "소문자로 보기"}
+                </button>
               </div>
               <div className="headerLabel">
                 <strong>항목</strong>
@@ -2309,6 +2427,7 @@
                   key={row.index}
                   row={row}
                   stat={stats[row.variable]}
+                  lowercase={lowercase}
                 />
               ))}
             </div>
