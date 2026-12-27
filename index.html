@@ -2162,9 +2162,9 @@
           const queryTerms = normalize(search).split(/\s+/).filter(Boolean);
 
           const result = data.filter((row) => {
-            // text filter
+            // text filter (띄어쓰기 무시)
             const hay = [row.variable, row.label, row.question, row.items]
-              .map(normalize)
+              .map((s) => normalize(s).replace(/\s+/g, ""))
               .join(" ");
             if (
               queryTerms.length > 0 &&
