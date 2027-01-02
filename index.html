@@ -1516,14 +1516,34 @@
         });
       }
 
-      /* 연도별 평균: 세로축은 응답 항목, 점은 항목의 평균 위치 */
+      /* 연속형 변수의 세로축 눈금: 응답의 범위(stat.r)와 연도별 평균을 모두 감싸는 같은 간격의 값 */
+      function valueTicks(stat) {
+        const values = [...stat.r, ...stat.s.map(([mean]) => mean)];
+        const min = Math.min(...values);
+        const max = Math.max(...values);
+        const rough = (max - min) / 4 || 1;
+        const base = 10 ** Math.floor(Math.log10(rough));
+        const steps = stat.hm ? [0.25, 0.5, 1, 2, 5, 10] : [1, 2, 5, 10].map((k) => k * base);
+        const step = steps.find((v) => v >= rough);
+        const first = Math.floor(min / step);
+        const count = Math.ceil(max / step) - first + 1;
+        return Array.from({ length: count }, (_, i) => (first + i) * step);
+      }
+
+      /* 연도별 평균: 연속형은 세로축이 실제 값이고 점이 평균, 나머지는 세로축이 응답 항목이고 점이 항목의 평균 위치 */
       function MeanTrend({ stat, slots }) {
         const [boxRef, W] = useBoxWidth();
         const [tip, setTip] = React.useState(null);
         const narrow = W < 560;
         const right = narrow ? 10 : 24;
-        const items = (stat.x || stat.c.map((_, i) => i)).map((i) => stat.c[i]);
+        const ticks = stat.r && valueTicks(stat);
+        const items = ticks
+          ? ticks.map((v) => withUnit(stat, v))
+          : (stat.x || stat.c.map((_, i) => i)).map((i) => stat.c[i]);
         const last = items.length - 1;
+        // 점의 위치. 첫 눈금이 0이고 눈금 하나가 1
+        const place = (i) =>
+          ticks ? (stat.s[i][0] - ticks[0]) / (ticks[1] - ticks[0]) : stat.m[i];
 
         // 세로축의 눈금 숫자(변수값). 개수나 연속형처럼 항목 이름이 이미 숫자인 변수에는 없음
         const codes = !("b" in stat)
@@ -1557,13 +1577,13 @@
         const slotW = (W - left - right) / slots.length;
         const yearStep = slotW < 13 ? 2 : 1; // 칸이 좁으면 연도를 한 칸씩 건너뛰어 표시
         const x = (k) => left + (k + 0.5) * slotW;
-        const yy = (v) => top + (stat.up ? last - v : v) * rowH;
+        const yy = (v) => top + (ticks || stat.up ? last - v : v) * rowH;
 
         const number = (v) => v.toFixed(2);
         const points = slots
           .map(({ y, i }, k) => ({ y, i, k }))
           .filter((s) => s.i !== null && s.i >= 0)
-          .map((s) => ({ ...s, m: stat.m[s.i], v: stat.v && stat.v[s.i] }));
+          .map((s) => ({ ...s, m: place(s.i), v: stat.v && stat.v[s.i] }));
         // 말풍선의 숫자. 척도와 변수값의 평균에는 단위를 붙이지 않음
         const unit = stat.v && stat.k !== "scale" && stat.u ? stat.u : "";
         // 변수값의 평균. 변수값은 항목마다 같은 간격으로 커짐
@@ -1572,7 +1592,7 @@
         const full = (p) =>
           stat.v
             ? number(p.v) + unit
-            : stat.s
+            : ticks
             ? withUnit(stat, stat.s[p.i][0])
             : number(codeMean(p.m));
         // 숫자가 겹치지 않도록, 최근 연도부터 간격이 충분한 점에만 숫자를 표시
@@ -1714,7 +1734,7 @@
 
       function StatPanel({ stat, years, year, mode, onMode }) {
         const yearIdx = stat.y.indexOf(year);
-        const views = ["dist", stat.t && "share", stat.m && "mean"].filter(Boolean);
+        const views = ["dist", stat.t && "share", (stat.m || stat.r) && "mean"].filter(Boolean);
         const slots = trendSlots(stat, years);
         return (
           <div>
